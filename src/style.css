@@ -355,3 +355,52 @@ body[data-page]:not([data-page='viewer']) :is(#panel, #empty-state, #tooltip, #t
 /* Locked examples: listed, but they can't be opened */
 #example-list li.locked { opacity: 0.55; cursor: not-allowed; }
 #example-list li.locked .ex-desc { font-style: italic; }
+
+/* ---------- phone mode (body.phone, set in main.js) ----------
+   Just the molecule, its name at the top, a Laser button and a strip of molecules at the bottom. */
+body.phone { --topbar: 0px; }
+body.phone :is(#panel, #apptabs, #empty-state, #tooltip, #drop-overlay) { display: none !important; }
+body.phone #toast {
+  top: calc(64px + env(safe-area-inset-top)); bottom: auto;
+  background: var(--panel); border-color: var(--border); color: var(--text); text-align: center;
+}
+
+#m-title {
+  position: fixed; z-index: 10; left: 50%; transform: translateX(-50%);
+  top: calc(14px + env(safe-area-inset-top));
+  padding: 6px 14px; border-radius: 999px; background: var(--panel);
+  font-size: 15px; font-weight: 600; white-space: nowrap; pointer-events: none;
+}
+#m-title span { margin-left: 8px; color: var(--muted); font-size: 12px; font-weight: 500; }
+
+#m-laser {
+  --m-color: #5dff7a;
+  position: fixed; z-index: 10; left: 50%; transform: translateX(-50%);
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 10px;
+  height: 52px; padding: 0 26px; border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.22); background: rgba(18, 22, 31, 0.7);
+  color: var(--text); font: 700 17px system-ui, -apple-system, sans-serif; letter-spacing: 0.3px;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: box-shadow 0.25s, border-color 0.25s, background 0.25s;
+}
+#m-laser .dot { width: 12px; height: 12px; border-radius: 50%; background: #555c69; transition: background 0.25s, box-shadow 0.25s; }
+#m-laser.on { border-color: var(--m-color); background: rgba(18, 22, 31, 0.85);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--m-color) 55%, transparent); }
+#m-laser.on .dot { background: var(--m-color); box-shadow: 0 0 10px var(--m-color); }
+
+#m-picks {
+  position: fixed; z-index: 10; left: 0; right: 0;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  display: flex; gap: 8px; padding: 4px 14px; overflow-x: auto; scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+#m-picks::-webkit-scrollbar { display: none; }
+#m-picks button {
+  --m-color: #fff;
+  flex: none; height: 38px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+  font: 600 14px system-ui, -apple-system, sans-serif; white-space: nowrap;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+#m-picks button.on { color: var(--text); border-color: var(--m-color); }

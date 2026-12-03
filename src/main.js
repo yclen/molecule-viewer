@@ -31,6 +31,16 @@ const TAB_INDEX = Object.fromEntries(
 );
 
 const $ = (id) => document.getElementById(id);
+
+// Phone mode: a stripped-down viewer for small touch screens (see the end of this file).
+// ?mobile forces it on any screen, ?full forces the full viewer on a phone.
+const query = new URLSearchParams(location.search);
+const PHONE =
+  query.has('mobile') ||
+  (!query.has('full') && matchMedia('(pointer: coarse) and (max-width: 900px), (max-width: 600px)').matches);
+if (PHONE) document.body.classList.add('phone');
+const isPhone = () => PHONE;
+
 const viewer = new MoleculeViewer($('viewport'));
 if (import.meta.env.DEV) window.__viewer = viewer; // console access while developing
 
@@ -465,7 +475,7 @@ $('frame-slider').addEventListener('input', (e) => {
 
 const tip = $('tooltip');
 viewer.onHover = (i, atom, x, y) => {
-  if (i < 0) {
+  if (i < 0 || isPhone()) {
     tip.hidden = true;
     return;
   }
@@ -535,6 +545,7 @@ const MAX_PICK = 4;
 let picked = []; // atom indices, in click order
 
 viewer.onAtomClick = (i) => {
+  if (isPhone()) return; // phone mode has no measuring: a tap is just part of rotating
   if (i < 0) return setPicked([]); // click on empty space clears
   const site = excite.sites.find((s) => s.atoms.includes(i));
   if (site) selectSite(site.label); // clicking a molecule also opens it in the Excited states editor
@@ -1185,3 +1196,69 @@ initExamples();
 // The app tabs along the top: the viewer, the pulse experiment and the intensity sweep. The viewer stops drawing
 // while it's hidden.
 initTabs((page) => viewer.setPaused(page !== 'viewer'));
+
+// ---------------------------------------------------------------------------
+// Phone mode: a few molecules, and one button that turns a "laser" on and off. Laser on = every chromophore's
+// singlet S₁ is excited, so the excited state lights up where it sits; laser off = back to the ground state.
+// The panel, app tabs, measuring and hover labels are all hidden (see body.phone in style.css).
+// ---------------------------------------------------------------------------
+
+// color: the glow, roughly each dye's emission colour; nm: its emission peak
+const PHONE_MOLECULES = [
+  { key: 'xanthenes/fluorescein.xyz', name: 'Fluorescein', color: '#5dff7a', nm: 515 },
+  { key: 'proteins/hbdi.xyz', name: 'GFP chromophore', color: '#3dffa0', nm: 509 },
+  { key: 'xanthenes/rhodamine-b.xyz', name: 'Rhodamine B', color: '#ffb03d', nm: 576 },
+  { key: 'cyanines/cy5.xyz', name: 'Cy5', color: '#ff4040', nm: 666 },
+  { key: 'tta/perylene.xyz', name: 'Perylene', color: '#4dc3ff', nm: 445 },
+  { key: 'proteins/jf525.xyz', name: 'JF525', color: '#c4ff3a', nm: 549 },
+];
+
+function initPhone() {
+  let laser = false;
+
+  const title = Object.assign(document.createElement('div'), { id: 'm-title' });
+  const laserBtn = Object.assign(document.createElement('button'), { id: 'm-laser', type: 'button' });
+  const picks = Object.assign(document.createElement('div'), { id: 'm-picks' });
+  const chips = PHONE_MOLECULES.map((m) => {
+    const chip = Object.assign(document.createElement('button'), { type: 'button', textContent: m.name });
+    chip.style.setProperty('--m-color', m.color);
+    chip.addEventListener('click', () => show(m));
+    return chip;
+  });
+  picks.append(...chips);
+  document.body.append(title, laserBtn, picks);
+
+  function applyLaser() {
+    for (const s of excite.sites) setOn(s.label, laser, 'S');
+    laserBtn.classList.toggle('on', laser);
+    laserBtn.innerHTML = `<span class="dot"></span>Laser ${laser ? 'on' : 'off'}`;
+    laserBtn.setAttribute('aria-pressed', String(laser));
+  }
+
+  function show(m) {
+    const [tab, file] = m.key.split('/');
+    const entry = TAB_INDEX[tab]?.find((e) => e.file === file);
+    if (!entry) return;
+    loadExample(tab, entry);
+    // glow in the dye's own colour, a little brighter than the desktop default so it reads on a small screen
+    for (const s of excite.sites) {
+      setOn(s.label, false, 'T');
+      setProps(s.label, { color: m.color, gain: 1.4 }, 'S');
+    }
+    applyLaser();
+    title.innerHTML = `${escapeHtml(m.name)}<span>emits ≈ ${m.nm} nm</span>`;
+    laserBtn.style.setProperty('--m-color', m.color);
+    chips.forEach((c, i) => c.classList.toggle('on', PHONE_MOLECULES[i] === m));
+    chips[PHONE_MOLECULES.indexOf(m)].scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }
+
+  laserBtn.addEventListener('click', () => {
+    laser = !laser;
+    applyLaser();
+  });
+
+  show(PHONE_MOLECULES[0]);
+  toast('Drag to rotate · pinch to zoom · tap Laser to excite');
+}
+
+if (PHONE) initPhone();
