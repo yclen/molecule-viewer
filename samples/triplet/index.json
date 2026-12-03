@@ -1,0 +1,21 @@
+[
+  {
+    "file": "molecular-wire",
+    "name": "Molecular wire",
+    "description": "n DPA units joined anthracene C2 → 1,4-phenylene → C6, H on both ends (R = H). Set n below; n = 1 is plain DPA.",
+    "param": {
+      "data": "dpa-wire.param.json",
+      "label": "DPA units",
+      "symbol": "n",
+      "min": 1,
+      "max": 20,
+      "default": 3
+    }
+  },
+  {
+    "file": "tta-flora-4",
+    "name": "TTA Flora 4",
+    "locked": true,
+    "description": "Locked: a triplet–triplet annihilation upconversion molecule from unpublished work. Its structure and simulations are private for now."
+  }
+]

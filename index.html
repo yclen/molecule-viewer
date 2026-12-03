@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Molecule Viewer</title>
+  </head>
+  <body>
+    <div id="viewport"></div>
+
+    <aside id="panel">
+      <header>
+        <h1>Molecule Viewer</h1>
+      </header>
+
+      <section class="row">
+        <button id="open-btn" class="primary wide" title="Open an .xyz file (O)">Open file…</button>
+        <input type="file" id="file-input" accept=".xyz,.txt" hidden />
+      </section>
+
+      <section id="examples">
+        <div class="label">Examples <span class="hint">↑ ↓ to step through</span></div>
+        <div id="tab-bar" class="tabs"></div>
+        <ul id="example-list"></ul>
+      </section>
+
+      <section id="params" hidden>
+        <div class="label"><span id="param-label"></span> <span class="hint">− / + keys</span></div>
+        <div class="row">
+          <button id="param-dec" class="step" title="Fewer (−)">−</button>
+          <input type="number" id="param-input" />
+          <button id="param-inc" class="step" title="More (+)">+</button>
+          <input type="range" id="param-slider" />
+        </div>
+        <div id="param-note" class="muted param-note"></div>
+      </section>
+
+      <section id="sensitizer" hidden>
+        <div class="label">Sensitizer</div>
+        <select id="sens-select"></select>
+        <div id="sens-note" class="muted param-note"></div>
+      </section>
+
+      <section id="about" hidden>
+        <div class="label">About this molecule</div>
+        <div id="about-body" class="about"></div>
+      </section>
+
+      <section id="excite" hidden>
+        <div class="label">Excited states <span class="hint">click one to edit · E / T toggle S₁ / T₁</span></div>
+        <div id="mode-buttons" class="segmented mode">
+          <button data-mode="view" title="Switch excited states by hand">View</button>
+          <button data-mode="sim" title="Let a script switch excited states over time">Simulate</button>
+        </div>
+        <ul id="site-list"></ul>
+        <div id="site-editor">
+          <div id="edit-name"></div>
+          <div class="state-block" data-state="S">
+            <div class="editor-head">
+              <span class="state-title">Singlet S₁</span>
+              <label class="check"><input type="checkbox" id="edit-on-S" /> Excited</label>
+            </div>
+            <div class="slider-grid">
+              <span>Colour</span><input type="color" id="glow-color-S" value="#3d8bff" />
+              <span></span>
+              <span>Brightness</span><input type="range" id="glow-gain-S" min="0.2" max="3" step="0.05" value="1" />
+              <span id="glow-gain-S-val" class="val"></span>
+              <span>Spread</span><input type="range" id="glow-sigma-S" min="0.5" max="2.5" step="0.05" value="1.1" />
+              <span id="glow-sigma-S-val" class="val"></span>
+              <span>Afterglow</span><input type="range" id="glow-fade-S" min="0" max="1.5" step="0.05" value="0.25" />
+              <span id="glow-fade-S-val" class="val"></span>
+            </div>
+          </div>
+          <div class="state-block" data-state="T">
+            <div class="editor-head">
+              <span class="state-title">Triplet T₁</span>
+              <label class="check"><input type="checkbox" id="edit-on-T" /> Excited</label>
+            </div>
+            <div class="slider-grid">
+              <span>Colour</span><input type="color" id="glow-color-T" value="#3d8bff" />
+              <span></span>
+              <span>Brightness</span><input type="range" id="glow-gain-T" min="0.2" max="3" step="0.05" value="1" />
+              <span id="glow-gain-T-val" class="val"></span>
+              <span>Spread</span><input type="range" id="glow-sigma-T" min="0.5" max="2.5" step="0.05" value="1.1" />
+              <span id="glow-sigma-T-val" class="val"></span>
+              <span>Afterglow</span><input type="range" id="glow-fade-T" min="0" max="1.5" step="0.05" value="0" />
+              <span id="glow-fade-T-val" class="val"></span>
+            </div>
+          </div>
+        </div>
+        <div class="row spaced">
+          <button id="excite-all-S" class="small" title="Switch every singlet on">All S₁ on</button>
+          <button id="excite-all-T" class="small" title="Switch every triplet on">All T₁ on</button>
+          <button id="excite-all-off" class="small" title="Switch every state off">All off</button>
+        </div>
+        <div id="excite-note" class="muted param-note"></div>
+      </section>
+
+      <section id="sim" hidden>
+        <div class="label">Simulation <span id="sim-clock" class="hint">t = 0.00 s</span></div>
+        <div class="row">
+          <select id="sim-script" title="Script"></select>
+          <button id="sim-revert" class="small fit" title="Undo your edits and slider changes to this script">Revert</button>
+        </div>
+        <textarea id="sim-code" spellcheck="false" autocomplete="off" wrap="off"></textarea>
+        <div class="row sim-controls">
+          <button id="sim-play" class="primary" title="Run / pause (Space)">▶ Run</button>
+          <button id="sim-step" title="Advance 0.1 s, then pause">Step</button>
+          <button id="sim-reset" title="Stop and put the excited states back as they were">Reset</button>
+        </div>
+        <div class="slider-grid sim-speed">
+          <span>Speed</span><input type="range" id="sim-speed" min="-1" max="1.3" step="0.01" value="0" />
+          <span id="sim-speed-val" class="val"></span>
+        </div>
+        <div id="sim-sliders" class="slider-grid" hidden></div>
+        <div id="sim-status" class="muted param-note"></div>
+        <dl id="sim-counters" hidden></dl>
+        <pre id="sim-log" hidden></pre>
+      </section>
+
+      <section id="info" hidden>
+        <div id="mol-name" class="name"></div>
+        <div id="mol-formula" class="formula"></div>
+        <dl>
+          <dt>Atoms</dt><dd id="mol-atoms"></dd>
+          <dt>Bonds</dt><dd id="mol-bonds"></dd>
+          <dt>Comment</dt><dd id="mol-comment" class="comment"></dd>
+        </dl>
+      </section>
+
+      <section id="style">
+        <div class="label">Style</div>
+        <div id="style-buttons" class="segmented"></div>
+        <div class="row spaced">
+          <label class="check"><input type="checkbox" id="show-h" checked /> Show hydrogens</label>
+          <button id="reset-view" title="Reset view (R)">Reset view</button>
+        </div>
+      </section>
+
+      <section id="measure">
+        <div class="label">Measure <span class="hint">click atoms · Esc clears</span></div>
+        <div id="measure-body" class="muted">Click 2–4 atoms to measure distance, angle and dihedral.</div>
+      </section>
+
+      <section id="frames" hidden>
+        <div class="label">Trajectory <span id="frame-label"></span></div>
+        <div class="row">
+          <button id="play-btn" title="Play / pause (Space)">▶</button>
+          <input type="range" id="frame-slider" min="0" max="0" value="0" />
+        </div>
+      </section>
+
+      <footer>
+        Drag to rotate · right-drag to pan · scroll to zoom<br />
+        Click atoms to measure · drop an <code>.xyz</code> file anywhere<br />
+        Keys: 1–4 style · H hydrogens · R reset · ↑↓ examples · −/+ size · E / T excite S₁ / T₁
+      </footer>
+    </aside>
+
+    <div id="empty-state">Drop an <code>.xyz</code> file here, or pick a sample</div>
+    <div id="drop-overlay" hidden><div>Drop to open</div></div>
+    <div id="tooltip" hidden></div>
+    <div id="toast" hidden></div>
+
+    <nav id="apptabs" aria-label="Apps">
+      <a href="#viewer" data-page="viewer">Molecule Viewer</a>
+      <a href="#pulse" data-page="pulse">🔒 Pulse experiment</a>
+      <a href="#sweep" data-page="sweep">🔒 Intensity sweep</a>
+      <a class="source" href="https://github.com/yclen/molecule-viewer" target="_blank" rel="noopener">Source &amp; docs ↗</a>
+    </nav>
+    <main id="page-pulse" class="lab" hidden></main>
+    <main id="page-sweep" class="lab" hidden></main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
