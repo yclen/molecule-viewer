@@ -124,13 +124,17 @@ function loadExample(tab, entry) {
   }
 }
 
-/** Sites an example names in its index.json: each is `last` atoms from the file's end, less the final `skip`. Null if none. */
+/**
+ * Sites an example names in its index.json. Each is either `last` atoms from the file's end, less the final `skip`,
+ * or `count` atoms starting at index `from` (for a chromophore in the middle of a protein). Null if none.
+ */
 function namedSites(entry, text) {
   const n = Number.parseInt(text, 10);
   return (
     entry.sites?.map((s) => {
-      const first = n - s.last - (s.skip ?? 0);
-      return { ...s, atoms: Array.from({ length: s.last }, (_, k) => first + k) };
+      const first = s.from ?? n - s.last - (s.skip ?? 0);
+      const count = s.count ?? s.last;
+      return { ...s, atoms: Array.from({ length: count }, (_, k) => first + k) };
     }) ?? null
   );
 }
@@ -1203,10 +1207,14 @@ initTabs((page) => viewer.setPaused(page !== 'viewer'));
 // The panel, app tabs, measuring and hover labels are all hidden (see body.phone in style.css).
 // ---------------------------------------------------------------------------
 
-// color: the glow, roughly each dye's emission colour; nm: its emission peak
+// color: the glow, roughly each dye's emission colour (omit to keep each site's own, e.g. Cy3 + Cy5 on DNA);
+// nm: its emission peak, or sub: a line to show instead; protein: hide hydrogens and make the glow big enough to
+// show through the barrel around a buried chromophore
 const PHONE_MOLECULES = [
   { key: 'xanthenes/fluorescein.xyz', name: 'Fluorescein', color: '#5dff7a', nm: 515 },
+  { key: 'proteins/gfp.xyz', name: 'GFP', color: '#3dffa0', nm: 509, protein: true },
   { key: 'proteins/hbdi.xyz', name: 'GFP chromophore', color: '#3dffa0', nm: 509 },
+  { key: 'photophysics/dna-fret-ruler', name: 'DNA', sub: 'Cy3 + Cy5 on a double helix' },
   { key: 'xanthenes/rhodamine-b.xyz', name: 'Rhodamine B', color: '#ffb03d', nm: 576 },
   { key: 'cyanines/cy5.xyz', name: 'Cy5', color: '#ff4040', nm: 666 },
   { key: 'tta/perylene.xyz', name: 'Perylene', color: '#4dc3ff', nm: 445 },
@@ -1240,14 +1248,18 @@ function initPhone() {
     const entry = TAB_INDEX[tab]?.find((e) => e.file === file);
     if (!entry) return;
     loadExample(tab, entry);
+    setShowHydrogens(!m.protein);
     // glow in the dye's own colour, a little brighter than the desktop default so it reads on a small screen
     for (const s of excite.sites) {
       setOn(s.label, false, 'T');
-      setProps(s.label, { color: m.color, gain: 1.4 }, 'S');
+      const glow = m.protein ? { gain: 3, sigma: 2.5 } : { gain: 1.4 };
+      setProps(s.label, m.color ? { ...glow, color: m.color } : glow, 'S');
     }
     applyLaser();
-    title.innerHTML = `${escapeHtml(m.name)}<span>emits ≈ ${m.nm} nm</span>`;
-    laserBtn.style.setProperty('--m-color', m.color);
+    title.innerHTML = `${escapeHtml(m.name)}<span>${escapeHtml(m.sub ?? `emits ≈ ${m.nm} nm`)}</span>`;
+    const color = m.color ?? excite.get(excite.sites[0].label, 'S').color;
+    laserBtn.style.setProperty('--m-color', color);
+    chips[PHONE_MOLECULES.indexOf(m)].style.setProperty('--m-color', color);
     chips.forEach((c, i) => c.classList.toggle('on', PHONE_MOLECULES[i] === m));
     chips[PHONE_MOLECULES.indexOf(m)].scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
   }
@@ -1256,6 +1268,24 @@ function initPhone() {
     laser = !laser;
     applyLaser();
   });
+
+  // Home button: shows up in the corner once the molecule is panned or zoomed out of sight; tap to recenter.
+  const home = Object.assign(document.createElement('button'), {
+    id: 'm-home',
+    type: 'button',
+    title: 'Recenter the molecule',
+    ariaLabel: 'Recenter the molecule',
+    innerHTML:
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>' +
+      '<path d="M10 20v-6h4v6"/></svg>',
+  });
+  home.addEventListener('click', () => {
+    viewer.fitView();
+    home.classList.remove('show');
+  });
+  document.body.append(home);
+  setInterval(() => home.classList.toggle('show', !viewer.isMoleculeInView()), 250);
 
   show(PHONE_MOLECULES[0]);
   toast('Drag to rotate · pinch to zoom · tap Laser to excite');

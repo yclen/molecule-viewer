@@ -291,6 +291,30 @@ export class MoleculeViewer {
     c._panStart.copy(c._panEnd);
   }
 
+  /**
+   * Is any of the molecule in view? False once it's been panned off screen, zoomed out to a speck, or left behind
+   * the camera. Treats the molecule as its bounding sphere around the view centre (fitView looks at the origin).
+   */
+  isMoleculeInView() {
+    if (!this.atoms?.length) return true;
+    let R = 0;
+    for (const i of this.visible) {
+      const a = this.atoms[i];
+      R = Math.max(R, Math.hypot(a.x - this.center.x, a.y - this.center.y, a.z - this.center.z) + this.radii[i]);
+    }
+    const cam = this.camera;
+    cam.updateMatrixWorld();
+    const p = new THREE.Vector3().applyMatrix4(cam.matrixWorldInverse); // the origin in camera space
+    if (p.z > R) return false; // wholly behind the camera
+    const depth = Math.max(-p.z, 1e-3);
+    const tanV = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
+    const tanH = tanV * cam.aspect;
+    const rx = R / (depth * tanH);
+    const ry = R / (depth * tanV);
+    if (ry < 0.03) return false; // a speck
+    return Math.abs(p.x / (depth * tanH)) - rx < 1 && Math.abs(p.y / (depth * tanV)) - ry < 1;
+  }
+
   /** Camera distance at which the whole (visible) molecule fits on screen. */
   _fitDistance() {
     let R = 0;

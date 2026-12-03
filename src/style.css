@@ -404,3 +404,13 @@ body.phone #toast {
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 #m-picks button.on { color: var(--text); border-color: var(--m-color); }
+
+#m-home {
+  position: fixed; z-index: 11; right: calc(14px + env(safe-area-inset-right));
+  top: calc(62px + env(safe-area-inset-top)); /* below the title, which can be wide */
+  width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text);
+  opacity: 0; transform: scale(0.8); pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+#m-home.show { opacity: 1; transform: none; pointer-events: auto; }
