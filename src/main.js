@@ -1233,7 +1233,15 @@ function initPhone() {
     chip.addEventListener('click', () => show(m));
     return chip;
   });
-  picks.append(...chips);
+  // A teaser for unpublished work: shown with a lock, can't be tapped, no data behind it.
+  const locked = Object.assign(document.createElement('button'), {
+    type: 'button',
+    className: 'locked',
+    disabled: true,
+    textContent: '🔒 TTA Flora 4',
+    title: 'Locked: unpublished work',
+  });
+  picks.append(...chips, locked);
   document.body.append(title, laserBtn, picks);
 
   function applyLaser() {

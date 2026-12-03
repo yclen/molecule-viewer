@@ -414,3 +414,4 @@ body.phone #toast {
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 #m-home.show { opacity: 1; transform: none; pointer-events: auto; }
+#m-picks button.locked { opacity: 0.45; border-style: dashed; cursor: not-allowed; }
